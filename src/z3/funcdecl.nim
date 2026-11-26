@@ -809,6 +809,22 @@ proc mapArray*[K, V, W](f: Z3FuncDecl[(V,), W],
   wrap[Z3Array[K, W]](ctx, ctx.checkErr Z3_mk_map(ctx.raw, f.raw, 1'u32,
     cast[ptr UncheckedArray[RawZ3Ast]](addr argsArr[0])))
 
+proc mapArrayApp*(head: Z3AnyAst, args: openArray[Z3AnyAst]): Z3AnyAst =
+  ## N-ary, sort-erased array map. `head` is an application term `f(x1..xn)`
+  ## and `args` are `n` arrays: the result `r` satisfies
+  ## `r[i] = f(args[0][i], .., args[n-1][i])`. Only `head`'s function symbol
+  ## is used; its own arguments are ignored. The declaration is read from
+  ## `head` inside the call, so no borrowed raw handle is held by the caller.
+  ##
+  ## Wraps `Z3_mk_map(c, f, n, args)`. `args` must be non-empty and match
+  ## `f`'s arity.
+  let ctx = head.ctx
+  var raws = newSeq[RawZ3Ast](args.len)
+  for k in 0 ..< args.len: raws[k] = args[k].raw
+  let decl = ctx.checkErr Z3_get_app_decl(ctx.raw, Z3_to_app(ctx.raw, head.raw))
+  wrap[Z3AnyAst](ctx, ctx.checkErr Z3_mk_map(ctx.raw, decl, cuint(args.len),
+    cast[ptr UncheckedArray[RawZ3Ast]](addr raws[0])))
+
 proc arrayExt*[K, V](a, b: Z3Array[K, V]): K =
   ## Extensionality witness: returns a term `k` of sort `K` such that
   ## `a[k] ≠ b[k]` is asserted whenever `a ≠ b`. When `a = b`, the

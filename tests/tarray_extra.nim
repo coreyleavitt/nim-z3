@@ -37,6 +37,28 @@ suite "mapArray — pointwise application":
     let i = mkIntVar("i")
     check smtValid(mapped[i] == a[i])
 
+suite "mapArrayApp - n-ary erased map":
+  test "mapArrayApp(ite, mask, a, b)[i] picks per index":
+    let ctx = newContext()
+    let a = mkConstArray[Z3Int, Z3Int](mkInt(1))
+    let b = mkConstArray[Z3Int, Z3Int](mkInt(2))
+    let mask = mkConstArray[Z3Int, Z3Bool](mkBool(true))
+    let proto = toAnyAst(ite(mkBoolVar("c_app"), mkInt(1), mkInt(2)))
+    let m = mapArrayApp(proto, [toAnyAst(mask), toAnyAst(a), toAnyAst(b)])
+    let typed = wrap[Z3Array[Z3Int, Z3Int]](ctx, m.raw)
+    let j = mkIntVar("j")
+    check smtValid(typed[j] == mkInt(1))
+
+  test "mapArrayApp with one argument agrees with mapArray":
+    let ctx = newContext()
+    let neg = defineFun("neg_app", proc(x: Z3Int): Z3Int = -x)
+    let a = mkArrayVar[Z3Int, Z3Int]("a")
+    let head = toAnyAst(neg(mkIntVar("x")))
+    let m = mapArrayApp(head, [toAnyAst(a)])
+    let typed = wrap[Z3Array[Z3Int, Z3Int]](ctx, m.raw)
+    let i = mkIntVar("i")
+    check smtValid(typed[i] == -a[i])
+
 # ============================================================================
 # arrayExt — extensionality witness index
 # ============================================================================

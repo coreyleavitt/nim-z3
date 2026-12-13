@@ -297,11 +297,28 @@ proc newContext*(params: varargs[(string, string)]): Z3Context =
   ## let ctx = newContext(...)
   ## setCurrentContext(prev)
   ## ```
+  ##
+  ## Raises `Z3MemoryError` (a `Z3Error`) if Z3 cannot allocate the
+  ## context, e.g. under a too-low global `memory_max_size`; the current
+  ## context is left unchanged in that case.
   ensureLoaded()
   let cfg = Z3_mk_config()
   for (k, v) in params:
     Z3_set_param_value(cfg, k.cstring, v.cstring)
   let raw = Z3_mk_context_rc(cfg)
+  if raw.isNil:
+    # Z3 returns a nil context when it cannot allocate one (the process-wide
+    # `memory_max_size` is exhausted). There is no context to query for an
+    # error code or message, and the error handler cannot be installed on
+    # it. Release the config, which nothing owns yet, and raise before any
+    # `Z3Context` exists or the thread-local slot is written.
+    let delConfig = Z3_del_configPtr()
+    if delConfig != nil: delConfig(cfg)
+    var e = newException(Z3MemoryError,
+      "Z3 could not create a context: out of memory (is the process-wide " &
+      "`memory_max_size` set too low?)")
+    e.code = Z3_MEMOUT_FAIL
+    raise e
   # Replace Z3's default abort-on-error handler so error codes can
   # be inspected after each call rather than terminating the process.
   Z3_set_error_handler(raw, nimNoopErrorHandler)

@@ -31,7 +31,7 @@ cd "$(dirname "$0")"   # repo root, regardless of caller's cwd
 TESTS=(
   # Core / always-on
   tests/tffi.nim tests/tffi_opaque.nim
-  tests/tcontext.nim tests/tcontext_registry.nim
+  tests/tcontext.nim tests/tcontext_registry.nim tests/tcontext_memout.nim
   tests/td3_ctx_release.nim tests/thandle_ctx_release.nim
   tests/thook_raise_path.nim tests/tterm_hooks_bound.nim
   tests/tgate_canary.nim

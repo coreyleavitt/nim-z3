@@ -41,7 +41,7 @@ TESTS=(
   tests/tastmap.nim
   tests/tastvector.nim
   tests/tboolean.nim
-  tests/tarith.nim tests/tarith_conv.nim
+  tests/tarith.nim tests/tarith_conv.nim tests/tint_literal_64.nim
   tests/tarith_extractors.nim tests/tarith_extras.nim
   tests/tarray.nim tests/tarray_extra.nim
   tests/tarray_sort_lifetime.nim

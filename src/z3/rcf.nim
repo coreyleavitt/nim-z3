@@ -125,8 +125,13 @@ when not defined(z3WithoutRcf):
     wrapRcf(ctx, Z3_rcf_mk_rational(ctx.raw, cstring(s)))
 
   proc mkSmallInt*(ctx: Z3Context, n: int): Z3RcfNum =
-    ## Build the integer `n` as an RCF numeral.
-    wrapRcf(ctx, Z3_rcf_mk_small_int(ctx.raw, cint(n)))
+    ## Build the integer `n` as an RCF numeral. Exact for every Nim `int`
+    ## (`Z3_rcf_mk_small_int` takes a `cint`, so values past int32 go
+    ## through the decimal string form instead of being narrowed).
+    if n >= int(low(cint)) and n <= int(high(cint)):
+      wrapRcf(ctx, Z3_rcf_mk_small_int(ctx.raw, cint(n)))
+    else:
+      wrapRcf(ctx, Z3_rcf_mk_rational(ctx.raw, cstring($n)))
 
   proc mkPi*(ctx: Z3Context): Z3RcfNum =
     ## Build the exact RCF representation of π.

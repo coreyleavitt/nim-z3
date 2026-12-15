@@ -58,15 +58,16 @@ proc mkBool*(b: bool): Z3Bool {.inline.} = mkBool(requireCurrentContext(), b)
 # ============================================================================
 
 proc mkInt*(ctx: Z3Context, n: int): Z3Int =
-  ## Integer literal in Z3's `Int` sort. For values outside `cint`
-  ## range (32-bit on most platforms), use `mkBigInt(numeral_string)`.
+  ## Integer literal in Z3's `Int` sort. Exact for every Nim `int`
+  ## (built through `Z3_mk_int64`, so no narrowing to `cint`). For values
+  ## beyond 64 bits, use `mkBigInt(numeral_string)`.
   let s = ctx.checkErr Z3_mk_int_sort(ctx.raw)
-  wrap[Z3Int](ctx, ctx.checkErr Z3_mk_int(ctx.raw, cint(n), s))
+  wrap[Z3Int](ctx, ctx.checkErr Z3_mk_int64(ctx.raw, int64(n), s))
 proc mkInt*(n: int): Z3Int {.inline.} = mkInt(requireCurrentContext(), n)
 
 proc mkBigInt*(ctx: Z3Context, numeral: string): Z3Int =
   ## Arbitrary-precision integer literal from its decimal string form.
-  ## Use for values outside `cint` range:
+  ## Use for values outside the 64-bit range:
   ##
   ## ```nim
   ## let big = mkBigInt("123456789012345678901234567890")
@@ -87,8 +88,11 @@ proc mkReal*(ctx: Z3Context, num, den: int): Z3Real =
   ## let half = mkReal(1, 2)   # "(/ 1.0 2.0)"
   ## ```
   ##
+  ## Exact for every Nim `int` numerator and denominator (built through
+  ## `Z3_mk_real_int64`, so no narrowing to `cint`).
+  ##
   ## `den == 0` is a sort error caught by Z3 and surfaced as `Z3Error`.
-  wrap[Z3Real](ctx, ctx.checkErr Z3_mk_real(ctx.raw, cint(num), cint(den)))
+  wrap[Z3Real](ctx, ctx.checkErr Z3_mk_real_int64(ctx.raw, int64(num), int64(den)))
 proc mkReal*(num, den: int): Z3Real {.inline.} =
   mkReal(requireCurrentContext(), num, den)
 

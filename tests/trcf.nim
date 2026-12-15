@@ -16,6 +16,11 @@ suite "Z3RcfNum — constants":
     let n = mkSmallInt(ctx, 3)
     check not n.raw.isNil
 
+  test "mkSmallInt is exact past int32 (no cint narrowing)":
+    let ctx = newContext()
+    let n = mkSmallInt(ctx, high(int64).int)
+    check $n == "9223372036854775807"
+
   test "mkRational(1, 2) produces a value":
     let ctx = newContext()
     let n = mkRational(ctx, 1, 2)
